@@ -22,7 +22,7 @@
     article { margin-top:1.4rem; padding:1.2rem; background:#141c1e; border:1px solid var(--line); border-radius:.8rem; }
     article p, .feedback p { margin:.45rem 0; }
     .meta { font-size:.86rem; color:var(--muted); }
-    .scenario-language { display:flex; align-items:center; gap:.55rem; margin-top:.65rem; color:var(--muted); font-size:.9rem; }
+    .scenario-language { display:flex; align-items:center; gap:.55rem; margin:.65rem 0 .85rem; color:var(--muted); font-size:.9rem; }
     .scenario-language select { font:inherit; color:var(--light); background:#252f32; border:1px solid var(--line); border-radius:.45rem; padding:.3rem .45rem; }
     .inspect { margin-top:.85rem; display:grid; gap:.4rem; }
     .inspect details { border:1px solid var(--line); border-radius:.55rem; padding:.35rem .6rem; }
@@ -40,13 +40,13 @@
     .feedback[data-correct="false"] h3 { color:var(--amber); }
     .decision { margin:.85rem 0; }
     .decision-options { display:flex; flex-wrap:wrap; gap:.55rem; margin:.65rem 0; }
-    .decision-options button { margin:0; background:#252f32; border-color:#495859; color:var(--light); text-align:left; }
+    .decision-options button { margin:0; background:#252f32; border-color:#495859; color:var(--light); text-align:start; }
     .decision-options button[aria-pressed="true"] { border-color:var(--green); color:var(--green); }
     .feedback button { margin-top:.65rem; }
     .status { min-height:1.55rem; color:var(--muted); margin:1rem 0 0; }
     .status:empty { display:none; }
     .finish { text-align:center; padding:1rem 0; }
-    .review { text-align:left; margin:1.25rem 0; }
+    .review { text-align:start; margin:1.25rem 0; }
     .review h3 { font-size:1.15rem; margin:0 0 .65rem; }
     .review ul { margin:0; padding:0; list-style:none; display:grid; gap:.65rem; }
     .review li { border:1px solid var(--line); border-radius:.7rem; background:#141c1e; padding:.9rem 1rem; }
@@ -60,37 +60,37 @@
 <body>
   <main>
     <header>
-      <h1>Phish <span>or Legit?</span></h1>
-      <p>Read a fictional campus message. Make the call. Learn how to verify it safely.</p>
+      <h1 lang="en" dir="ltr">Phish <span>or Legit?</span></h1>
+      <p id="intro">Read a fictional campus message. Make the call. Learn how to verify it safely.</p>
     </header>
-    <section class="panel" aria-label="Campus message challenge">
+    <label id="language-row" class="scenario-language">
+      <span id="language-label">Game language</span>
+      <select id="scenario-language">
+        <option value="en">English</option>
+        <option value="ur" lang="ur">اردو</option>
+        <option value="ps" lang="ps">پښتو</option>
+      </select>
+    </label>
+    <section id="game-panel" class="panel" aria-label="Campus message challenge">
       <div id="welcome">
-        <h2>Campus Message Challenge</h2>
-        <p>Five short scenarios from student life. Play as a guest and resume on this browser.</p>
+        <h2 id="welcome-title">Campus Message Challenge</h2>
+        <p id="welcome-text">Five short scenarios from student life. Play as a guest and resume on this browser.</p>
         <button id="start" class="primary">Start challenge</button>
       </div>
       <div id="play" hidden>
         <div class="bar"><span id="step"></span><span id="score"></span></div>
         <progress id="progress" aria-label="Answers completed"></progress>
-        <label id="language-row" class="scenario-language" hidden>
-          Scholarship message language
-          <select id="scenario-language">
-            <option value="en">English</option>
-            <option value="ur" lang="ur">اردو</option>
-            <option value="ps" lang="ps">پښتو</option>
-          </select>
-        </label>
         <article id="message-card">
           <p class="meta"><strong id="channel"></strong> · <span id="sender"></span></p>
           <h2 id="subject" tabindex="-1"></h2>
           <p id="message"></p>
-          <div id="inspect" class="inspect" aria-label="Inspect the message" hidden>
+          <div id="inspect" class="inspect" role="group" aria-label="Inspect the message" hidden>
             <details name="message-inspection"><summary>Sender</summary><p id="inspect-sender"></p></details>
             <details name="message-inspection"><summary>Request</summary><p id="inspect-request"></p></details>
             <details name="message-inspection"><summary>Timing</summary><p id="inspect-timing"></p></details>
           </div>
         </article>
-        <div class="actions" aria-label="Choose a verdict">
+        <div id="verdict-actions" class="actions" role="group" aria-label="Choose a verdict">
           <button class="phish" data-verdict="phish">Phish</button>
           <button class="legit" data-verdict="legit">Legit</button>
         </div>
@@ -112,8 +112,8 @@
       </div>
       <div id="finish" class="finish" hidden>
         <h2 id="finish-title" tabindex="-1">Challenge complete</h2>
-        <output id="final-score"></output>
-        <p>When in doubt, verify through a channel you already trust.</p>
+        <output id="final-score" dir="ltr"></output>
+        <p id="finish-text">When in doubt, verify through a channel you already trust.</p>
         <section id="review" class="review" aria-labelledby="review-title" hidden>
           <h3 id="review-title">Review missed messages</h3>
           <ul id="review-items"></ul>
@@ -123,9 +123,11 @@
       </div>
       <p id="status" class="status" role="status"></p>
     </section>
-    <footer>Supabase Builder Day · Peshawar</footer>
+    <footer id="game-footer">Supabase Builder Day · Peshawar</footer>
   </main>
   <script type="module">
+    import { translations } from './translations.js';
+
     const project = 'https://plyweyggosxugyobagar.supabase.co';
     const publishableKey = 'sb_publishable_GSrVGHZ4QaCs3vs3VcBy_Q_mmsp5sW3';
     const el = (id) => document.getElementById(id);
@@ -139,63 +141,6 @@
       4: ['The reminder refers to a book already listed under your current loans.', 'The reminder’s due date matches the date on the loan.'],
       5: ['The email asks for a payment to a personal account.', 'It tells you to pay today.'],
     };
-    const scholarshipTranslations = {
-      "ur": {
-        "channel": "کیمپس ای میل",
-        "sender": "نامعلوم بھیجنے والا",
-        "subject": "وظیفے کی صورتِ حال",
-        "message": "ایک پیغام میں کہا گیا ہے کہ آپ کا وظیفہ آج منسوخ ہو جائے گا۔ پیغام آپ سے طالب علم پورٹل کا پاس ورڈ مانگتا ہے۔",
-        "clue": "وظیفہ دینے والا دفتر آپ سے پاس ورڈ نہیں مانگتا۔",
-        "safe": "طالب علم پورٹل خود کھولیں یا دفتر کے درج شدہ فون نمبر پر رابطہ کریں۔",
-        "inspect": [
-          "بھیجنے والا",
-          "درخواست",
-          "وقت"
-        ],
-        "request": "پیغام آپ کے موجودہ پورٹل پاس ورڈ کا مطالبہ کرتا ہے۔",
-        "timing": "پیغام میں دعویٰ کیا گیا ہے کہ وظیفہ آج منسوخ ہو جائے گا۔",
-        "decision": "آپ اس اطلاع کی تصدیق کیسے کریں گے؟",
-        "actions": {
-          "portal": "طالب علم پورٹل کھولیں",
-          "reply": "بھیجنے والے کو جواب دیں",
-          "group": "کلاس گروپ سے پوچھیں"
-        },
-        "results": {
-          "portal": "درست قدم۔ پورٹل اپنے محفوظ لنک سے کھولیں اور وظیفے کی صورتِ حال وہاں دیکھیں۔",
-          "reply": "جواب اسی غیر تصدیق شدہ بھیجنے والے کو پہنچے گا۔ اس سے معلوم نہیں ہوگا کہ اطلاع دفتر سے آئی تھی۔",
-          "group": "گروپ بتا سکتا ہے کہ یہ پیغام اور کس کو ملا۔ آخری تاریخ پورٹل یا دفتر سے تصدیق کریں۔"
-        },
-        "safeLabel": "محفوظ اگلا قدم۔"
-      },
-      "ps": {
-        "channel": "د پوهنتون برېښنالیک",
-        "sender": "ناپېژندل شوی لېږونکی",
-        "subject": "د تحصیلي بورس حالت",
-        "message": "یو پیغام وایي چې ستاسو تحصیلي بورس به نن لغوه شي. پیغام د محصلینو د پورټل پټنوم غواړي.",
-        "clue": "د تحصیلي بورس دفتر ستاسو پټنوم ته اړتیا نه لري.",
-        "safe": "د محصلینو پورټل پخپله پرانیزئ، یا د دفتر له رسمي شمېرې سره اړیکه ونیسئ.",
-        "inspect": [
-          "لېږونکی",
-          "غوښتنه",
-          "وخت"
-        ],
-        "request": "پیغام ستاسو د پورټل اوسنی پټنوم غواړي.",
-        "timing": "پیغام ادعا کوي چې تحصیلي بورس به نن لغوه شي.",
-        "decision": "تاسو به دا خبرتیا څنګه تایید کړئ؟",
-        "actions": {
-          "portal": "د محصلینو پورټل پرانیزئ",
-          "reply": "لېږونکي ته ځواب ورکړئ",
-          "group": "د ټولګي له ګروپ څخه پوښتنه وکړئ"
-        },
-        "results": {
-          "portal": "سم ګام. پورټل له خپل خوندي شوي لینک څخه پرانیزئ او د بورس حالت هلته وګورئ.",
-          "reply": "ځواب هماغه ناتایید شوي لېږونکي ته ځي. دا نه ثابتوي چې خبرتیا له دفتره راغلې ده.",
-          "group": "ګروپ درته ویلی شي چې دا پیغام بل چا ترلاسه کړی دی. وروستۍ نېټه له پورټل یا دفتر څخه تایید کړئ."
-        },
-        "safeLabel": "خوندي بل ګام."
-      }
-    };
-    const englishInspectionLabels = ['Sender', 'Request', 'Timing'];
     const englishActionLabels = { portal: 'Open the student portal', reply: 'Reply to the sender', group: 'Ask the class group' };
     const decisionResults = {
       portal: 'Good choice. Open the portal from your usual bookmark and check your scholarship status there.',
@@ -209,8 +154,51 @@
     let originalRound = null;
     let displayedScenario;
     let selectedAction = null;
+    let displayedVerdict = null;
+    let statusKey = '';
 
-    const verdictLabel = (verdict) => verdict === 'phish' ? 'Phish' : 'Legit';
+    const language = () => el('scenario-language').value;
+    const ui = () => translations[language()];
+    const scenarioCopy = (scenario) => ui().scenarios?.[scenario.id];
+    const verdictLabel = (verdict) => ui()[verdict];
+
+    function setStatus(key = '') {
+      statusKey = key;
+      status.textContent = key ? ui()[key] : '';
+    }
+
+    function localizeUi() {
+      const copy = ui();
+      document.documentElement.lang = language();
+      document.documentElement.dir = language() === 'en' ? 'ltr' : 'rtl';
+      document.title = 'Phish or Legit? | ' + copy.title;
+      for (const [id, key] of Object.entries({
+        intro: 'intro', 'language-label': 'language', 'welcome-title': 'welcome',
+        'welcome-text': 'welcomeText', start: 'start', 'finish-text': 'finishText',
+        'review-title': 'review', 'retry-missed': 'retry', 'game-footer': 'footer',
+      })) {
+        el(id).textContent = copy[key];
+      }
+      for (const [id, key] of Object.entries({
+        'game-panel': 'panel', progress: 'progress', inspect: 'inspection', 'verdict-actions': 'choose',
+      })) {
+        el(id).setAttribute('aria-label', copy[key]);
+      }
+      choices.forEach((choice) => { choice.textContent = verdictLabel(choice.dataset.verdict); });
+      setStatus(statusKey);
+      if (!el('finish').hidden) {
+        localizeResults();
+        renderReview();
+      } else if (!el('play').hidden) {
+        localizeScenario();
+      }
+    }
+
+    function localizeResults() {
+      const copy = ui();
+      el('finish-title').textContent = originalRound ? copy.practiceComplete : copy.complete;
+      el('restart').textContent = originalRound ? copy.back : copy.restart;
+    }
 
     function missedScenarios() {
       return scenarios.filter((scenario, index) => answers[index] !== scenario.verdict);
@@ -225,41 +213,48 @@
         if (answer === scenario.verdict) return;
         const item = document.createElement('li');
         const title = document.createElement('h4');
-        title.textContent = scenario.subject;
+        const copy = scenarioCopy(scenario);
+        title.textContent = copy?.subject ?? scenario.subject;
         const verdict = document.createElement('p');
         verdict.className = 'meta';
-        verdict.textContent = 'You chose ' + verdictLabel(answer) + ' · Correct answer: ' + verdictLabel(scenario.verdict);
+        verdict.textContent = ui().picked + ': ' + verdictLabel(answer) + ' · ' + ui().expected + ': ' + verdictLabel(scenario.verdict);
         const clue = document.createElement('p');
-        clue.textContent = scenario.clue;
+        clue.textContent = copy?.clue ?? scenario.clue;
         const action = document.createElement('p');
         const actionLabel = document.createElement('strong');
-        actionLabel.textContent = 'Safe next step. ';
-        action.append(actionLabel, scenario.safe_action);
+        actionLabel.textContent = ui().safeLabel + ' ';
+        action.append(actionLabel, copy?.safe ?? scenario.safe_action);
         item.append(title, verdict, clue, action);
         list.append(item);
       });
       review.hidden = list.childElementCount === 0;
       el('retry-missed').hidden = review.hidden;
     }
-    function scenarioLanguage() {
-      return displayedScenario?.id === 1 ? el('scenario-language').value : 'en';
-    }
-
-    function localizeScenario() {
+     function localizeScenario() {
       const scenario = displayedScenario;
       if (!scenario) return;
-      const language = scenarioLanguage();
-      const copy = scholarshipTranslations[language];
-      for (const id of ['message-card', 'decision', 'clue', 'safe-action-row']) {
-        el(id).lang = language;
-        el(id).dir = copy ? 'rtl' : 'ltr';
+      const labels = ui();
+      const copy = scenarioCopy(scenario);
+      const number = scenarios.indexOf(scenario) + 1;
+      const correct = answers.filter((answer, index) => answer === scenarios[index].verdict).length;
+      const prefix = originalRound ? labels.practice : labels.message;
+      el('step').textContent = language() === 'en'
+        ? prefix + ' ' + number + ' ' + labels.of + ' ' + scenarios.length
+        : prefix + ' ' + scenarios.length + ' ' + labels.of + ' ' + number;
+      el('score').textContent = correct + ' ' + labels.score;
+      if (displayedVerdict) {
+        const verdict = verdictLabel(scenario.verdict);
+        el('outcome').textContent = displayedVerdict === scenario.verdict
+          ? labels.correctResult + ' ' + verdict
+          : labels.wrongResult + ' ' + verdict;
       }
+      el('next').textContent = answers.length === scenarios.length ? labels.seeScore : labels.next;
       for (const field of ['channel', 'sender', 'subject', 'message']) {
         el(field).textContent = copy?.[field] ?? scenario[field];
       }
       el('clue').textContent = copy?.clue ?? scenario.clue;
       el('safe-action').textContent = copy?.safe ?? scenario.safe_action;
-      el('safe-action-label').textContent = copy?.safeLabel ?? 'Safe next step.';
+      el('safe-action-label').textContent = labels.safeLabel;
       const notes = inspectionNotes[scenario.id];
       el('inspect').hidden = !notes;
       if (notes) {
@@ -267,7 +262,7 @@
         el('inspect-request').textContent = copy?.request ?? notes[0];
         el('inspect-timing').textContent = copy?.timing ?? notes[1];
         el('inspect').querySelectorAll('summary').forEach((summary, index) => {
-          summary.textContent = (copy?.inspect ?? englishInspectionLabels)[index];
+          summary.textContent = labels.inspect[index];
         });
       }
       el('decision-title').textContent = copy?.decision ?? 'How would you verify the scholarship notice?';
@@ -284,20 +279,17 @@
       el('finish').hidden = Boolean(scenario);
       const correct = answers.filter((answer, index) => answer === scenarios[index].verdict).length;
       if (!scenario) {
-        el('finish-title').textContent = originalRound ? 'Practice complete' : 'Challenge complete';
-        el('restart').textContent = originalRound ? 'Back to original results' : 'Play again';
+        localizeResults();
         el('final-score').textContent = correct + ' / ' + scenarios.length;
         renderReview();
         el('finish-title').focus();
         return;
       }
-      el('step').textContent = (originalRound ? 'Practice ' : 'Message ') + (answers.length + 1) + ' of ' + scenarios.length;
-      el('score').textContent = correct + ' correct';
       el('progress').max = scenarios.length;
       el('progress').value = answers.length;
       displayedScenario = scenario;
       selectedAction = null;
-      el('language-row').hidden = scenario.id !== 1;
+      displayedVerdict = null;
       localizeScenario();
       el('inspect').querySelectorAll('details').forEach((detail) => { detail.open = false; });
       choices.forEach((choice) => { choice.disabled = false; });
@@ -322,7 +314,7 @@
     async function start() {
       const button = el('start');
       button.disabled = true;
-      status.textContent = 'Loading campus messages…';
+      setStatus('loading');
       try {
         const response = await fetch(project + '/rest/v1/scenarios?select=*&order=id', {
           headers: { apikey: publishableKey },
@@ -342,11 +334,11 @@
           if (!prior.has(row.id)) break;
           answers.push(prior.get(row.id));
         }
-        status.textContent = '';
+        setStatus();
         render();
       } catch (error) {
         console.error(error);
-        status.textContent = 'The challenge could not start. Try again in a moment.';
+        setStatus('startError');
       } finally {
         button.disabled = false;
       }
@@ -370,13 +362,13 @@
       const scenario = scenarios[answers.length];
       choices.forEach((choice) => { choice.disabled = true; });
       if (!originalRound) {
-        status.textContent = 'Saving your answer…';
+        setStatus('saving');
         try {
           verdict = await saveAnswer(scenario, verdict);
-          status.textContent = '';
+          setStatus();
         } catch (error) {
           console.error(error);
-          status.textContent = 'The answer could not be saved. Choose again to retry.';
+          setStatus('saveError');
           choices.forEach((choice) => { choice.disabled = false; });
           return;
         }
@@ -384,9 +376,8 @@
       const correct = verdict === scenario.verdict;
       answers.push(verdict);
       el('progress').value = answers.length;
-      el('score').textContent = answers.filter((answer, index) => answer === scenarios[index].verdict).length + ' correct';
       el('feedback').dataset.correct = String(correct);
-      el('outcome').textContent = (correct ? 'Correct. ' : 'This one was ') + verdictLabel(scenario.verdict) + '.';
+      displayedVerdict = verdict;
       selectedAction = null;
       localizeScenario();
       const hasDecision = scenario.id === 1;
@@ -395,7 +386,6 @@
       decisionChoices.forEach((button) => button.setAttribute('aria-pressed', 'false'));
       el('safe-action-row').hidden = hasDecision;
       el('next').hidden = hasDecision;
-      el('next').textContent = answers.length === scenarios.length ? 'See my score' : 'Next message';
       el('feedback').hidden = false;
       el('outcome').focus();
     }
@@ -410,7 +400,8 @@
       el('next').hidden = false;
     }));
 
-    el('scenario-language').addEventListener('change', localizeScenario);
+    el('scenario-language').addEventListener('change', localizeUi);
+    localizeUi();
 
     el('start').addEventListener('click', start);
     el('next').addEventListener('click', render);
@@ -431,16 +422,16 @@
       }
       const button = el('restart');
       button.disabled = true;
-      status.textContent = 'Starting a new round…';
+      setStatus('restarting');
       try {
         const { error } = await client.from('player_answers').delete().eq('player_id', playerId);
         if (error) throw error;
         answers = [];
-        status.textContent = '';
+        setStatus();
         render();
       } catch (error) {
         console.error(error);
-        status.textContent = 'Could not start a new round. Try again.';
+        setStatus('restartError');
       } finally {
         button.disabled = false;
       }
