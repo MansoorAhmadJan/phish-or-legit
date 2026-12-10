@@ -98,11 +98,11 @@
           <h3 id="outcome" tabindex="-1"></h3>
           <p id="clue"></p>
           <section id="decision" class="decision" aria-labelledby="decision-title" hidden>
-            <h4 id="decision-title">How would you verify the scholarship notice?</h4>
+            <h4 id="decision-title"></h4>
             <div class="decision-options">
-              <button type="button" data-action="portal" aria-pressed="false">Open the student portal</button>
-              <button type="button" data-action="reply" aria-pressed="false">Reply to the sender</button>
-              <button type="button" data-action="group" aria-pressed="false">Ask the class group</button>
+              <button type="button" data-action aria-pressed="false"></button>
+              <button type="button" data-action aria-pressed="false"></button>
+              <button type="button" data-action aria-pressed="false"></button>
             </div>
             <p id="decision-result" role="status"></p>
           </section>
@@ -141,12 +141,6 @@
       4: ['The reminder refers to a book already listed under your current loans.', 'The reminder’s due date matches the date on the loan.'],
       5: ['The email asks for a payment to a personal account.', 'It tells you to pay today.'],
     };
-    const englishActionLabels = { portal: 'Open the student portal', reply: 'Reply to the sender', group: 'Ask the class group' };
-    const decisionResults = {
-      portal: 'Good choice. Open the portal from your usual bookmark and check your scholarship status there.',
-      reply: 'A reply goes to the same unverified sender. It cannot confirm that the notice came from the scholarship office.',
-      group: 'The group can tell you who else received it. Confirm the deadline in the portal or with the scholarship office.',
-    };
     let scenarios = [];
     let answers = [];
     let client;
@@ -160,6 +154,9 @@
     const language = () => el('scenario-language').value;
     const ui = () => translations[language()];
     const scenarioCopy = (scenario) => ui().scenarios?.[scenario.id];
+    const scenarioDecision = (scenario) => scenarioCopy(scenario)?.decision
+      ? scenarioCopy(scenario)
+      : translations.en.scenarios[scenario.id];
     const verdictLabel = (verdict) => ui()[verdict];
 
     function setStatus(key = '') {
@@ -266,11 +263,16 @@
           summary.textContent = labels.inspect[index];
         });
       }
-      el('decision-title').textContent = copy?.decision ?? 'How would you verify the scholarship notice?';
-      decisionChoices.forEach((button) => {
-        button.textContent = (copy?.actions ?? englishActionLabels)[button.dataset.action];
-      });
-      el('decision-result').textContent = selectedAction ? (copy?.results ?? decisionResults)[selectedAction] : '';
+      const decision = scenarioDecision(scenario);
+      if (decision) {
+        el('decision-title').textContent = decision.decision;
+        Object.entries(decision.actions).forEach(([key, label], index) => {
+          const button = decisionChoices[index];
+          button.dataset.action = key;
+          button.textContent = label;
+        });
+        el('decision-result').textContent = selectedAction ? decision.results[selectedAction] : '';
+      }
     }
 
     function render() {
@@ -381,7 +383,7 @@
       displayedVerdict = verdict;
       selectedAction = null;
       localizeScenario();
-      const hasDecision = scenario.id === 1;
+      const hasDecision = Boolean(scenarioDecision(scenario));
       el('decision').hidden = !hasDecision;
       el('decision-result').textContent = '';
       decisionChoices.forEach((button) => button.setAttribute('aria-pressed', 'false'));
