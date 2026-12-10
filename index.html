@@ -49,7 +49,7 @@
     <section class="panel" aria-label="Campus message challenge">
       <div id="welcome">
         <h2>Campus Message Challenge</h2>
-        <p>Five short scenarios from student life.</p>
+        <p>Five short scenarios from student life. Play as a guest and resume on this browser.</p>
         <button id="start" class="primary">Start challenge</button>
       </div>
       <div id="play" hidden>
@@ -89,6 +89,8 @@
     const status = el('status');
     let scenarios = [];
     let answers = [];
+    let client;
+    let playerId;
 
     function render() {
       const scenario = scenarios[answers.length];
@@ -113,6 +115,20 @@
       el('subject').focus();
     }
 
+    async function guestSession() {
+      if (!client) {
+        const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm');
+        client = createClient(project, publishableKey);
+      }
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
+      if (data.session) return data.session.user.id;
+      const result = await client.auth.signInAnonymously();
+      if (result.error) throw result.error;
+      if (!result.data.session) throw new Error('Guest session was not created');
+      return result.data.session.user.id;
+    }
+
     async function start() {
       const button = el('start');
       button.disabled = true;
@@ -125,23 +141,51 @@
         if (!response.ok) throw new Error('Database request failed');
         const rows = await response.json();
         if (!Array.isArray(rows) || rows.length === 0) throw new Error('No scenarios available');
+        playerId = await guestSession();
+        const { data: saved, error } = await client.from('player_answers')
+          .select('scenario_id, verdict').eq('player_id', playerId);
+        if (error) throw error;
+        const prior = new Map(saved.map((row) => [row.scenario_id, row.verdict]));
         scenarios = rows;
         answers = [];
+        for (const row of rows) {
+          if (!prior.has(row.id)) break;
+          answers.push(prior.get(row.id));
+        }
         status.textContent = '';
         render();
       } catch (error) {
         console.error(error);
-        status.textContent = 'Campus messages could not load. Try again in a moment.';
+        status.textContent = 'The challenge could not start. Try again in a moment.';
       } finally {
         button.disabled = false;
       }
     }
 
-    function choose(verdict) {
+    async function choose(verdict) {
       const scenario = scenarios[answers.length];
+      choices.forEach((choice) => { choice.disabled = true; });
+      status.textContent = 'Saving your answer…';
+      try {
+        const result = await client.from('player_answers')
+          .upsert({ player_id: playerId, scenario_id: scenario.id, verdict }, {
+            onConflict: 'player_id,scenario_id',
+            ignoreDuplicates: true,
+          }).select('verdict').maybeSingle();
+        if (result.error) throw result.error;
+        const saved = result.data ? result : await client.from('player_answers')
+          .select('verdict').eq('player_id', playerId).eq('scenario_id', scenario.id).single();
+        if (saved.error) throw saved.error;
+        verdict = saved.data.verdict;
+        status.textContent = '';
+      } catch (error) {
+        console.error(error);
+        status.textContent = 'The answer could not be saved. Choose again to retry.';
+        choices.forEach((choice) => { choice.disabled = false; });
+        return;
+      }
       const correct = verdict === scenario.verdict;
       answers.push(verdict);
-      choices.forEach((choice) => { choice.disabled = true; });
       el('progress').value = answers.length;
       el('score').textContent = answers.filter((answer, index) => answer === scenarios[index].verdict).length + ' correct';
       el('feedback').dataset.correct = String(correct);
@@ -155,7 +199,23 @@
 
     el('start').addEventListener('click', start);
     el('next').addEventListener('click', render);
-    el('restart').addEventListener('click', () => { answers = []; render(); });
+    el('restart').addEventListener('click', async () => {
+      const button = el('restart');
+      button.disabled = true;
+      status.textContent = 'Starting a new round…';
+      try {
+        const { error } = await client.from('player_answers').delete().eq('player_id', playerId);
+        if (error) throw error;
+        answers = [];
+        status.textContent = '';
+        render();
+      } catch (error) {
+        console.error(error);
+        status.textContent = 'Could not start a new round. Try again.';
+      } finally {
+        button.disabled = false;
+      }
+    });
     choices.forEach((choice) => choice.addEventListener('click', () => choose(choice.dataset.verdict)));
   </script>
 </body>
