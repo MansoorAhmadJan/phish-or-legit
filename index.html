@@ -32,6 +32,10 @@
     .feedback { margin-top:1rem; border-top:1px solid var(--line); padding-top:.85rem; }
     .feedback h3 { margin:.15rem 0; color:var(--green); }
     .feedback[data-correct="false"] h3 { color:var(--amber); }
+    .decision { margin:.85rem 0; }
+    .decision-options { display:flex; flex-wrap:wrap; gap:.55rem; margin:.65rem 0; }
+    .decision-options button { margin:0; background:#252f32; border-color:#495859; color:var(--light); text-align:left; }
+    .decision-options button[aria-pressed="true"] { border-color:var(--green); color:var(--green); }
     .feedback button { margin-top:.65rem; }
     .status { min-height:1.55rem; color:var(--muted); margin:1rem 0 0; }
     .status:empty { display:none; }
@@ -74,7 +78,16 @@
         <section id="feedback" class="feedback" hidden>
           <h3 id="outcome" tabindex="-1"></h3>
           <p id="clue"></p>
-          <p><strong>Safe next step.</strong> <span id="safe-action"></span></p>
+          <section id="decision" class="decision" aria-labelledby="decision-title" hidden>
+            <h4 id="decision-title">How would you verify the scholarship notice?</h4>
+            <div class="decision-options">
+              <button type="button" data-action="portal" aria-pressed="false">Open the student portal</button>
+              <button type="button" data-action="reply" aria-pressed="false">Reply to the sender</button>
+              <button type="button" data-action="group" aria-pressed="false">Ask the class group</button>
+            </div>
+            <p id="decision-result" role="status"></p>
+          </section>
+          <p id="safe-action-row"><strong>Safe next step.</strong> <span id="safe-action"></span></p>
           <button id="next" class="primary">Next message</button>
         </section>
       </div>
@@ -98,6 +111,12 @@
     const el = (id) => document.getElementById(id);
     const choices = Array.from(document.querySelectorAll('[data-verdict]'));
     const status = el('status');
+    const decisionChoices = Array.from(document.querySelectorAll('[data-action]'));
+    const decisionResults = {
+      portal: 'Good choice. Open the portal from your usual bookmark and check your scholarship status there.',
+      reply: 'A reply goes to the same unverified sender. It cannot confirm that the notice came from the scholarship office.',
+      group: 'The group can tell you who else received it. Confirm the deadline in the portal or with the scholarship office.',
+    };
     let scenarios = [];
     let answers = [];
     let client;
@@ -230,10 +249,25 @@
       el('outcome').textContent = (correct ? 'Correct. ' : 'This one was ') + verdictLabel(scenario.verdict) + '.';
       el('clue').textContent = scenario.clue;
       el('safe-action').textContent = scenario.safe_action;
+      const hasDecision = scenario.id === 1;
+      el('decision').hidden = !hasDecision;
+      el('decision-result').textContent = '';
+      decisionChoices.forEach((button) => button.setAttribute('aria-pressed', 'false'));
+      el('safe-action-row').hidden = hasDecision;
+      el('next').hidden = hasDecision;
       el('next').textContent = answers.length === scenarios.length ? 'See my score' : 'Next message';
       el('feedback').hidden = false;
       el('outcome').focus();
     }
+
+    decisionChoices.forEach((button) => button.addEventListener('click', () => {
+      decisionChoices.forEach((choice) => {
+        choice.setAttribute('aria-pressed', String(choice === button));
+      });
+      el('decision-result').textContent = decisionResults[button.dataset.action];
+      el('safe-action-row').hidden = false;
+      el('next').hidden = false;
+    }));
 
     el('start').addEventListener('click', start);
     el('next').addEventListener('click', render);
