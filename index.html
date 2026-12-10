@@ -108,7 +108,8 @@
           <h3 id="review-title">Review missed messages</h3>
           <ul id="review-items"></ul>
         </section>
-        <button id="restart" class="primary">Play again</button>
+        <button id="retry-missed" class="primary" type="button" hidden>Retry missed messages</button>
+        <button id="restart" class="primary" type="button">Play again</button>
       </div>
       <p id="status" class="status" role="status"></p>
     </section>
@@ -137,8 +138,13 @@
     let answers = [];
     let client;
     let playerId;
+    let originalRound = null;
 
     const verdictLabel = (verdict) => verdict === 'phish' ? 'Phish' : 'Legit';
+
+    function missedScenarios() {
+      return scenarios.filter((scenario, index) => answers[index] !== scenario.verdict);
+    }
 
     function renderReview() {
       const review = el('review');
@@ -163,6 +169,7 @@
         list.append(item);
       });
       review.hidden = list.childElementCount === 0;
+      el('retry-missed').hidden = review.hidden;
     }
     function render() {
       const scenario = scenarios[answers.length];
@@ -171,12 +178,14 @@
       el('finish').hidden = Boolean(scenario);
       const correct = answers.filter((answer, index) => answer === scenarios[index].verdict).length;
       if (!scenario) {
+        el('finish-title').textContent = originalRound ? 'Practice complete' : 'Challenge complete';
+        el('restart').textContent = originalRound ? 'Back to original results' : 'Play again';
         el('final-score').textContent = correct + ' / ' + scenarios.length;
         renderReview();
         el('finish-title').focus();
         return;
       }
-      el('step').textContent = 'Message ' + (answers.length + 1) + ' of ' + scenarios.length;
+      el('step').textContent = (originalRound ? 'Practice ' : 'Message ') + (answers.length + 1) + ' of ' + scenarios.length;
       el('score').textContent = correct + ' correct';
       el('progress').max = scenarios.length;
       el('progress').value = answers.length;
@@ -243,27 +252,34 @@
       }
     }
 
+    async function saveAnswer(scenario, verdict) {
+      const result = await client.from('player_answers')
+        .upsert({ player_id: playerId, scenario_id: scenario.id, verdict }, {
+          onConflict: 'player_id,scenario_id',
+          ignoreDuplicates: true,
+        }).select('verdict').maybeSingle();
+      if (result.error) throw result.error;
+      if (result.data) return result.data.verdict;
+      const saved = await client.from('player_answers')
+        .select('verdict').eq('player_id', playerId).eq('scenario_id', scenario.id).single();
+      if (saved.error) throw saved.error;
+      return saved.data.verdict;
+    }
+
     async function choose(verdict) {
       const scenario = scenarios[answers.length];
       choices.forEach((choice) => { choice.disabled = true; });
-      status.textContent = 'Saving your answer…';
-      try {
-        const result = await client.from('player_answers')
-          .upsert({ player_id: playerId, scenario_id: scenario.id, verdict }, {
-            onConflict: 'player_id,scenario_id',
-            ignoreDuplicates: true,
-          }).select('verdict').maybeSingle();
-        if (result.error) throw result.error;
-        const saved = result.data ? result : await client.from('player_answers')
-          .select('verdict').eq('player_id', playerId).eq('scenario_id', scenario.id).single();
-        if (saved.error) throw saved.error;
-        verdict = saved.data.verdict;
-        status.textContent = '';
-      } catch (error) {
-        console.error(error);
-        status.textContent = 'The answer could not be saved. Choose again to retry.';
-        choices.forEach((choice) => { choice.disabled = false; });
-        return;
+      if (!originalRound) {
+        status.textContent = 'Saving your answer…';
+        try {
+          verdict = await saveAnswer(scenario, verdict);
+          status.textContent = '';
+        } catch (error) {
+          console.error(error);
+          status.textContent = 'The answer could not be saved. Choose again to retry.';
+          choices.forEach((choice) => { choice.disabled = false; });
+          return;
+        }
       }
       const correct = verdict === scenario.verdict;
       answers.push(verdict);
@@ -295,7 +311,21 @@
 
     el('start').addEventListener('click', start);
     el('next').addEventListener('click', render);
+    el('retry-missed').addEventListener('click', () => {
+      const missed = missedScenarios();
+      if (!missed.length) return;
+      if (!originalRound) originalRound = { scenarios, answers };
+      scenarios = missed;
+      answers = [];
+      render();
+    });
     el('restart').addEventListener('click', async () => {
+      if (originalRound) {
+        ({ scenarios, answers } = originalRound);
+        originalRound = null;
+        render();
+        return;
+      }
       const button = el('restart');
       button.disabled = true;
       status.textContent = 'Starting a new round…';
