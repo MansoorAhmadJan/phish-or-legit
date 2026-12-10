@@ -230,7 +230,7 @@
       review.hidden = list.childElementCount === 0;
       el('retry-missed').hidden = review.hidden;
     }
-     function localizeScenario() {
+    function localizeScenario() {
       const scenario = displayedScenario;
       if (!scenario) return;
       const labels = ui();
@@ -238,9 +238,10 @@
       const number = scenarios.indexOf(scenario) + 1;
       const correct = answers.filter((answer, index) => answer === scenarios[index].verdict).length;
       const prefix = originalRound ? labels.practice : labels.message;
-      el('step').textContent = language() === 'en'
-        ? prefix + ' ' + number + ' ' + labels.of + ' ' + scenarios.length
-        : prefix + ' ' + scenarios.length + ' ' + labels.of + ' ' + number;
+      let position = number + ' ' + labels.of + ' ' + scenarios.length;
+      if (language() === 'ur') position = scenarios.length + ' ' + labels.of + ' ' + number;
+      if (language() === 'ps') position = labels.of + ' ' + scenarios.length + ' څخه ' + number;
+      el('step').textContent = prefix + ' ' + position;
       el('score').textContent = correct + ' ' + labels.score;
       if (displayedVerdict) {
         const verdict = verdictLabel(scenario.verdict);
