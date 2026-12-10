@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Can you spot a suspicious campus message? Play five fictional scenarios and learn how to verify each one safely.">
+  <title>Phish or Legit? | Campus Message Challenge</title>
+  <style>
+    :root { color-scheme: dark; --bg:#111719; --panel:#1b2426; --line:#364445; --muted:#b6c5c0; --green:#a4edc2; --light:#f4f7f2; --amber:#ffce9d; font:16px/1.55 system-ui,sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:radial-gradient(ellipse at 78% 0,#213430 0,transparent 43%),var(--bg); color:var(--light); min-height:100vh; }
+    main { width:min(100% - 2rem,44rem); margin:auto; padding:clamp(2.5rem,8vw,6rem) 0 3rem; }
+    header { margin:0 0 2rem; }
+    header p { margin:0; color:var(--muted); }
+    h1 { margin:0 0 .4rem; font-size:clamp(2.7rem,9vw,5rem); line-height:1.02; letter-spacing:-.068em; }
+    h1 span { color:var(--green); }
+    h2 { font-size:clamp(1.4rem,5vw,2rem); line-height:1.2; margin:.7rem 0; letter-spacing:-.035em; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:1.1rem; padding:clamp(1.1rem,4vw,2rem); }
+    .bar { display:flex; justify-content:space-between; gap:1rem; color:var(--muted); font-size:.88rem; margin-bottom:.5rem; }
+    progress { display:block; width:100%; height:.4rem; accent-color:var(--green); }
+    article { margin-top:1.4rem; padding:1.2rem; background:#141c1e; border:1px solid var(--line); border-radius:.8rem; }
+    article p, .feedback p { margin:.45rem 0; }
+    .meta { font-size:.86rem; color:var(--muted); }
+    .meta strong { color:var(--green); }
+    .actions { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; margin-top:1.05rem; }
+    button { border:1px solid transparent; border-radius:.7rem; padding:.7rem 1rem; min-height:2.8rem; font:inherit; font-weight:740; cursor:pointer; }
+    button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+    button:disabled { opacity:.48; cursor:default; }
+    .phish { background:#422e24; color:var(--amber); border-color:#685041; }
+    .legit,.primary { background:var(--green); color:#10281e; }
+    .feedback { margin-top:1rem; border-top:1px solid var(--line); padding-top:.85rem; }
+    .feedback h3 { margin:.15rem 0; color:var(--green); }
+    .feedback[data-correct="false"] h3 { color:var(--amber); }
+    .feedback button { margin-top:.65rem; }
+    .status { min-height:1.55rem; color:var(--muted); margin:1rem 0 0; }
+    .status:empty { display:none; }
+    .finish { text-align:center; padding:1rem 0; }
+    .finish output { display:block; color:var(--green); font-weight:760; font-size:clamp(2.4rem,9vw,4rem); }
+    footer { color:var(--muted); margin-top:1rem; font-size:.87rem; }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Phish <span>or Legit?</span></h1>
+      <p>Read a fictional campus message. Make the call. Learn how to verify it safely.</p>
+    </header>
+    <section class="panel" aria-label="Campus message challenge">
+      <div id="welcome">
+        <h2>Campus Message Challenge</h2>
+        <p>Five short scenarios from student life.</p>
+        <button id="start" class="primary">Start challenge</button>
+      </div>
+      <div id="play" hidden>
+        <div class="bar"><span id="step"></span><span id="score"></span></div>
+        <progress id="progress" aria-label="Answers completed"></progress>
+        <article>
+          <p class="meta"><strong id="channel"></strong> · <span id="sender"></span></p>
+          <h2 id="subject" tabindex="-1"></h2>
+          <p id="message"></p>
+        </article>
+        <div class="actions" aria-label="Choose a verdict">
+          <button class="phish" data-verdict="phish">Phish</button>
+          <button class="legit" data-verdict="legit">Legit</button>
+        </div>
+        <section id="feedback" class="feedback" hidden>
+          <h3 id="outcome" tabindex="-1"></h3>
+          <p id="clue"></p>
+          <p><strong>Safe next step.</strong> <span id="safe-action"></span></p>
+          <button id="next" class="primary">Next message</button>
+        </section>
+      </div>
+      <div id="finish" class="finish" hidden>
+        <h2 id="finish-title" tabindex="-1">Challenge complete</h2>
+        <output id="final-score"></output>
+        <p>When in doubt, verify through a channel you already trust.</p>
+        <button id="restart" class="primary">Play again</button>
+      </div>
+      <p id="status" class="status" role="status"></p>
+    </section>
+    <footer>Supabase Builder Day · Peshawar</footer>
+  </main>
+  <script type="module">
+    const project = 'https://plyweyggosxugyobagar.supabase.co';
+    const publishableKey = 'sb_publishable_GSrVGHZ4QaCs3vs3VcBy_Q_mmsp5sW3';
+    const el = (id) => document.getElementById(id);
+    const choices = Array.from(document.querySelectorAll('[data-verdict]'));
+    const status = el('status');
+    let scenarios = [];
+    let answers = [];
+
+    function render() {
+      const scenario = scenarios[answers.length];
+      el('welcome').hidden = true;
+      el('play').hidden = !scenario;
+      el('finish').hidden = Boolean(scenario);
+      const correct = answers.filter((answer, index) => answer === scenarios[index].verdict).length;
+      if (!scenario) {
+        el('final-score').textContent = correct + ' / ' + scenarios.length;
+        el('finish-title').focus();
+        return;
+      }
+      el('step').textContent = 'Message ' + (answers.length + 1) + ' of ' + scenarios.length;
+      el('score').textContent = correct + ' correct';
+      el('progress').max = scenarios.length;
+      el('progress').value = answers.length;
+      for (const field of ['channel', 'sender', 'subject', 'message']) {
+        el(field).textContent = scenario[field];
+      }
+      choices.forEach((choice) => { choice.disabled = false; });
+      el('feedback').hidden = true;
+      el('subject').focus();
+    }
+
+    async function start() {
+      const button = el('start');
+      button.disabled = true;
+      status.textContent = 'Loading campus messages…';
+      try {
+        const response = await fetch(project + '/rest/v1/scenarios?select=*&order=id', {
+          headers: { apikey: publishableKey },
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!response.ok) throw new Error('Database request failed');
+        const rows = await response.json();
+        if (!Array.isArray(rows) || rows.length === 0) throw new Error('No scenarios available');
+        scenarios = rows;
+        answers = [];
+        status.textContent = '';
+        render();
+      } catch (error) {
+        console.error(error);
+        status.textContent = 'Campus messages could not load. Try again in a moment.';
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function choose(verdict) {
+      const scenario = scenarios[answers.length];
+      const correct = verdict === scenario.verdict;
+      answers.push(verdict);
+      choices.forEach((choice) => { choice.disabled = true; });
+      el('progress').value = answers.length;
+      el('score').textContent = answers.filter((answer, index) => answer === scenarios[index].verdict).length + ' correct';
+      el('feedback').dataset.correct = String(correct);
+      el('outcome').textContent = (correct ? 'Correct. ' : 'This one was ') + (scenario.verdict === 'phish' ? 'Phish' : 'Legit') + '.';
+      el('clue').textContent = scenario.clue;
+      el('safe-action').textContent = scenario.safe_action;
+      el('next').textContent = answers.length === scenarios.length ? 'See my score' : 'Next message';
+      el('feedback').hidden = false;
+      el('outcome').focus();
+    }
+
+    el('start').addEventListener('click', start);
+    el('next').addEventListener('click', render);
+    el('restart').addEventListener('click', () => { answers = []; render(); });
+    choices.forEach((choice) => choice.addEventListener('click', () => choose(choice.dataset.verdict)));
+  </script>
+</body>
+</html>
