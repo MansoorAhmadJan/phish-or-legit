@@ -36,6 +36,12 @@
     .status { min-height:1.55rem; color:var(--muted); margin:1rem 0 0; }
     .status:empty { display:none; }
     .finish { text-align:center; padding:1rem 0; }
+    .review { text-align:left; margin:1.25rem 0; }
+    .review h3 { font-size:1.15rem; margin:0 0 .65rem; }
+    .review ul { margin:0; padding:0; list-style:none; display:grid; gap:.65rem; }
+    .review li { border:1px solid var(--line); border-radius:.7rem; background:#141c1e; padding:.9rem 1rem; }
+    .review h4 { margin:0 0 .25rem; }
+    .review li p { margin:.35rem 0; }
     .finish output { display:block; color:var(--green); font-weight:760; font-size:clamp(2.4rem,9vw,4rem); }
     footer { color:var(--muted); margin-top:1rem; font-size:.87rem; }
     [hidden] { display:none !important; }
@@ -76,6 +82,10 @@
         <h2 id="finish-title" tabindex="-1">Challenge complete</h2>
         <output id="final-score"></output>
         <p>When in doubt, verify through a channel you already trust.</p>
+        <section id="review" class="review" aria-labelledby="review-title" hidden>
+          <h3 id="review-title">Review missed messages</h3>
+          <ul id="review-items"></ul>
+        </section>
         <button id="restart" class="primary">Play again</button>
       </div>
       <p id="status" class="status" role="status"></p>
@@ -93,6 +103,32 @@
     let client;
     let playerId;
 
+    const verdictLabel = (verdict) => verdict === 'phish' ? 'Phish' : 'Legit';
+
+    function renderReview() {
+      const review = el('review');
+      const list = el('review-items');
+      list.replaceChildren();
+      scenarios.forEach((scenario, index) => {
+        const answer = answers[index];
+        if (answer === scenario.verdict) return;
+        const item = document.createElement('li');
+        const title = document.createElement('h4');
+        title.textContent = scenario.subject;
+        const verdict = document.createElement('p');
+        verdict.className = 'meta';
+        verdict.textContent = 'You chose ' + verdictLabel(answer) + ' · Correct answer: ' + verdictLabel(scenario.verdict);
+        const clue = document.createElement('p');
+        clue.textContent = scenario.clue;
+        const action = document.createElement('p');
+        const actionLabel = document.createElement('strong');
+        actionLabel.textContent = 'Safe next step. ';
+        action.append(actionLabel, scenario.safe_action);
+        item.append(title, verdict, clue, action);
+        list.append(item);
+      });
+      review.hidden = list.childElementCount === 0;
+    }
     function render() {
       const scenario = scenarios[answers.length];
       el('welcome').hidden = true;
@@ -101,6 +137,7 @@
       const correct = answers.filter((answer, index) => answer === scenarios[index].verdict).length;
       if (!scenario) {
         el('final-score').textContent = correct + ' / ' + scenarios.length;
+        renderReview();
         el('finish-title').focus();
         return;
       }
@@ -190,7 +227,7 @@
       el('progress').value = answers.length;
       el('score').textContent = answers.filter((answer, index) => answer === scenarios[index].verdict).length + ' correct';
       el('feedback').dataset.correct = String(correct);
-      el('outcome').textContent = (correct ? 'Correct. ' : 'This one was ') + (scenario.verdict === 'phish' ? 'Phish' : 'Legit') + '.';
+      el('outcome').textContent = (correct ? 'Correct. ' : 'This one was ') + verdictLabel(scenario.verdict) + '.';
       el('clue').textContent = scenario.clue;
       el('safe-action').textContent = scenario.safe_action;
       el('next').textContent = answers.length === scenarios.length ? 'See my score' : 'Next message';
