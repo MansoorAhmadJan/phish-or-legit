@@ -22,6 +22,8 @@
     article { margin-top:1.4rem; padding:1.2rem; background:#141c1e; border:1px solid var(--line); border-radius:.8rem; }
     article p, .feedback p { margin:.45rem 0; }
     .meta { font-size:.86rem; color:var(--muted); }
+    .scenario-language { display:flex; align-items:center; gap:.55rem; margin-top:.65rem; color:var(--muted); font-size:.9rem; }
+    .scenario-language select { font:inherit; color:var(--light); background:#252f32; border:1px solid var(--line); border-radius:.45rem; padding:.3rem .45rem; }
     .inspect { margin-top:.85rem; display:grid; gap:.4rem; }
     .inspect details { border:1px solid var(--line); border-radius:.55rem; padding:.35rem .6rem; }
     .inspect summary { cursor:pointer; color:var(--green); font-weight:650; }
@@ -70,7 +72,15 @@
       <div id="play" hidden>
         <div class="bar"><span id="step"></span><span id="score"></span></div>
         <progress id="progress" aria-label="Answers completed"></progress>
-        <article>
+        <label id="language-row" class="scenario-language" hidden>
+          Scholarship message language
+          <select id="scenario-language">
+            <option value="en">English</option>
+            <option value="ur" lang="ur">اردو</option>
+            <option value="ps" lang="ps">پښتو</option>
+          </select>
+        </label>
+        <article id="message-card">
           <p class="meta"><strong id="channel"></strong> · <span id="sender"></span></p>
           <h2 id="subject" tabindex="-1"></h2>
           <p id="message"></p>
@@ -96,7 +106,7 @@
             </div>
             <p id="decision-result" role="status"></p>
           </section>
-          <p id="safe-action-row"><strong>Safe next step.</strong> <span id="safe-action"></span></p>
+          <p id="safe-action-row"><strong id="safe-action-label">Safe next step.</strong> <span id="safe-action"></span></p>
           <button id="next" class="primary">Next message</button>
         </section>
       </div>
@@ -129,6 +139,64 @@
       4: ['The reminder refers to a book already listed under your current loans.', 'The reminder’s due date matches the date on the loan.'],
       5: ['The email asks for a payment to a personal account.', 'It tells you to pay today.'],
     };
+    const scholarshipTranslations = {
+      "ur": {
+        "channel": "کیمپس ای میل",
+        "sender": "نامعلوم بھیجنے والا",
+        "subject": "وظیفے کی صورتِ حال",
+        "message": "ایک پیغام میں کہا گیا ہے کہ آپ کا وظیفہ آج منسوخ ہو جائے گا۔ پیغام آپ سے طالب علم پورٹل کا پاس ورڈ مانگتا ہے۔",
+        "clue": "وظیفہ دینے والا دفتر آپ سے پاس ورڈ نہیں مانگتا۔",
+        "safe": "طالب علم پورٹل خود کھولیں یا دفتر کے درج شدہ فون نمبر پر رابطہ کریں۔",
+        "inspect": [
+          "بھیجنے والا",
+          "درخواست",
+          "وقت"
+        ],
+        "request": "پیغام آپ کے موجودہ پورٹل پاس ورڈ کا مطالبہ کرتا ہے۔",
+        "timing": "پیغام میں دعویٰ کیا گیا ہے کہ وظیفہ آج منسوخ ہو جائے گا۔",
+        "decision": "آپ اس اطلاع کی تصدیق کیسے کریں گے؟",
+        "actions": {
+          "portal": "طالب علم پورٹل کھولیں",
+          "reply": "بھیجنے والے کو جواب دیں",
+          "group": "کلاس گروپ سے پوچھیں"
+        },
+        "results": {
+          "portal": "درست قدم۔ پورٹل اپنے محفوظ لنک سے کھولیں اور وظیفے کی صورتِ حال وہاں دیکھیں۔",
+          "reply": "جواب اسی غیر تصدیق شدہ بھیجنے والے کو پہنچے گا۔ اس سے معلوم نہیں ہوگا کہ اطلاع دفتر سے آئی تھی۔",
+          "group": "گروپ بتا سکتا ہے کہ یہ پیغام اور کس کو ملا۔ آخری تاریخ پورٹل یا دفتر سے تصدیق کریں۔"
+        },
+        "safeLabel": "محفوظ اگلا قدم۔"
+      },
+      "ps": {
+        "channel": "د پوهنتون برېښنالیک",
+        "sender": "ناپېژندل شوی لېږونکی",
+        "subject": "د تحصیلي بورس حالت",
+        "message": "یو پیغام وایي چې ستاسو تحصیلي بورس به نن لغوه شي. پیغام د محصلینو د پورټل پټنوم غواړي.",
+        "clue": "د تحصیلي بورس دفتر ستاسو پټنوم ته اړتیا نه لري.",
+        "safe": "د محصلینو پورټل پخپله پرانیزئ، یا د دفتر له رسمي شمېرې سره اړیکه ونیسئ.",
+        "inspect": [
+          "لېږونکی",
+          "غوښتنه",
+          "وخت"
+        ],
+        "request": "پیغام ستاسو د پورټل اوسنی پټنوم غواړي.",
+        "timing": "پیغام ادعا کوي چې تحصیلي بورس به نن لغوه شي.",
+        "decision": "تاسو به دا خبرتیا څنګه تایید کړئ؟",
+        "actions": {
+          "portal": "د محصلینو پورټل پرانیزئ",
+          "reply": "لېږونکي ته ځواب ورکړئ",
+          "group": "د ټولګي له ګروپ څخه پوښتنه وکړئ"
+        },
+        "results": {
+          "portal": "سم ګام. پورټل له خپل خوندي شوي لینک څخه پرانیزئ او د بورس حالت هلته وګورئ.",
+          "reply": "ځواب هماغه ناتایید شوي لېږونکي ته ځي. دا نه ثابتوي چې خبرتیا له دفتره راغلې ده.",
+          "group": "ګروپ درته ویلی شي چې دا پیغام بل چا ترلاسه کړی دی. وروستۍ نېټه له پورټل یا دفتر څخه تایید کړئ."
+        },
+        "safeLabel": "خوندي بل ګام."
+      }
+    };
+    const englishInspectionLabels = ['Sender', 'Request', 'Timing'];
+    const englishActionLabels = { portal: 'Open the student portal', reply: 'Reply to the sender', group: 'Ask the class group' };
     const decisionResults = {
       portal: 'Good choice. Open the portal from your usual bookmark and check your scholarship status there.',
       reply: 'A reply goes to the same unverified sender. It cannot confirm that the notice came from the scholarship office.',
@@ -139,6 +207,8 @@
     let client;
     let playerId;
     let originalRound = null;
+    let displayedScenario;
+    let selectedAction = null;
 
     const verdictLabel = (verdict) => verdict === 'phish' ? 'Phish' : 'Legit';
 
@@ -171,6 +241,42 @@
       review.hidden = list.childElementCount === 0;
       el('retry-missed').hidden = review.hidden;
     }
+    function scenarioLanguage() {
+      return displayedScenario?.id === 1 ? el('scenario-language').value : 'en';
+    }
+
+    function localizeScenario() {
+      const scenario = displayedScenario;
+      if (!scenario) return;
+      const language = scenarioLanguage();
+      const copy = scholarshipTranslations[language];
+      for (const id of ['message-card', 'decision', 'clue', 'safe-action-row']) {
+        el(id).lang = language;
+        el(id).dir = copy ? 'rtl' : 'ltr';
+      }
+      for (const field of ['channel', 'sender', 'subject', 'message']) {
+        el(field).textContent = copy?.[field] ?? scenario[field];
+      }
+      el('clue').textContent = copy?.clue ?? scenario.clue;
+      el('safe-action').textContent = copy?.safe ?? scenario.safe_action;
+      el('safe-action-label').textContent = copy?.safeLabel ?? 'Safe next step.';
+      const notes = inspectionNotes[scenario.id];
+      el('inspect').hidden = !notes;
+      if (notes) {
+        el('inspect-sender').textContent = el('sender').textContent + ' · ' + el('channel').textContent;
+        el('inspect-request').textContent = copy?.request ?? notes[0];
+        el('inspect-timing').textContent = copy?.timing ?? notes[1];
+        el('inspect').querySelectorAll('summary').forEach((summary, index) => {
+          summary.textContent = (copy?.inspect ?? englishInspectionLabels)[index];
+        });
+      }
+      el('decision-title').textContent = copy?.decision ?? 'How would you verify the scholarship notice?';
+      decisionChoices.forEach((button) => {
+        button.textContent = (copy?.actions ?? englishActionLabels)[button.dataset.action];
+      });
+      el('decision-result').textContent = selectedAction ? (copy?.results ?? decisionResults)[selectedAction] : '';
+    }
+
     function render() {
       const scenario = scenarios[answers.length];
       el('welcome').hidden = true;
@@ -189,17 +295,11 @@
       el('score').textContent = correct + ' correct';
       el('progress').max = scenarios.length;
       el('progress').value = answers.length;
-      for (const field of ['channel', 'sender', 'subject', 'message']) {
-        el(field).textContent = scenario[field];
-      }
-      const notes = inspectionNotes[scenario.id];
-      el('inspect').hidden = !notes;
-      if (notes) {
-        el('inspect-sender').textContent = scenario.sender + ' · ' + scenario.channel;
-        el('inspect-request').textContent = notes[0];
-        el('inspect-timing').textContent = notes[1];
-        el('inspect').querySelectorAll('details').forEach((detail) => { detail.open = false; });
-      }
+      displayedScenario = scenario;
+      selectedAction = null;
+      el('language-row').hidden = scenario.id !== 1;
+      localizeScenario();
+      el('inspect').querySelectorAll('details').forEach((detail) => { detail.open = false; });
       choices.forEach((choice) => { choice.disabled = false; });
       el('feedback').hidden = true;
       el('subject').focus();
@@ -287,8 +387,8 @@
       el('score').textContent = answers.filter((answer, index) => answer === scenarios[index].verdict).length + ' correct';
       el('feedback').dataset.correct = String(correct);
       el('outcome').textContent = (correct ? 'Correct. ' : 'This one was ') + verdictLabel(scenario.verdict) + '.';
-      el('clue').textContent = scenario.clue;
-      el('safe-action').textContent = scenario.safe_action;
+      selectedAction = null;
+      localizeScenario();
       const hasDecision = scenario.id === 1;
       el('decision').hidden = !hasDecision;
       el('decision-result').textContent = '';
@@ -304,10 +404,13 @@
       decisionChoices.forEach((choice) => {
         choice.setAttribute('aria-pressed', String(choice === button));
       });
-      el('decision-result').textContent = decisionResults[button.dataset.action];
+      selectedAction = button.dataset.action;
+      localizeScenario();
       el('safe-action-row').hidden = false;
       el('next').hidden = false;
     }));
+
+    el('scenario-language').addEventListener('change', localizeScenario);
 
     el('start').addEventListener('click', start);
     el('next').addEventListener('click', render);
